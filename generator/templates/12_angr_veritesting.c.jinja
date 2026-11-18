@@ -1,0 +1,43 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+
+char msg[] = "{{ description }}";
+
+void print_msg() {
+  printf("%s", msg);
+}
+
+int complex_function(int value, int i) {
+#define LAMBDA {{ lamb }}
+  if (!('A' <= value && value <= 'Z')) {
+    printf("Try again.\n");
+    exit(1);
+  }
+  return ((value - 'A' + (LAMBDA * i)) % ('Z' - 'A' + 1)) + 'A';
+}
+
+int main(int argc, char* argv[]) {
+  char buffer[17];
+
+  //print_msg();
+
+  memset(buffer, 0, 17);
+
+  printf("Enter the password: ");
+  scanf("%16s", buffer);
+
+  // The check is unrolled into 16 independent if branches (not a loop): each adds a
+  // two-way symbolic branch, so without merging the state count doubles 16 times.
+  int counter0 = 0;
+{% for i in range(16) %}  if (buffer[{{ i }}] == complex_function('{{ letter0 }}', {{ i }} + {{ integer }})) counter0++;
+{% endfor %}
+  if (counter0 == 16 && buffer[16] == 0x0) {
+    printf("Good Job.\n");
+  } else {
+    printf("Try again.\n");
+  }
+
+  return 0;
+}

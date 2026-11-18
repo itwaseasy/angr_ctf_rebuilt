@@ -1,0 +1,49 @@
+#include <stdio.h>
+#include <stdlib.h>
+#include <string.h>
+#include <stdint.h>
+#include <signal.h>
+
+#define SECRET "{{ secret }}"
+
+char msg[] = "{{ description }}";
+char unimportant_buffer[16];
+// Pinned via --section-start=.secret to an address whose bytes are all uppercase
+// ASCII, so the overflow below -- constrained to typeable characters -- can spell
+// a pointer to it as the strncpy DESTINATION. aligned(1) stops gcc over-aligning
+// the array (it would pad it up to 16 bytes), so it sits at offset 0 of .secret
+// and its address IS the pinned section start.
+char password_buffer[16] __attribute__((section(".secret"), aligned(1)));
+uint32_t key;
+
+void print_msg() {
+  printf("%s", msg);
+}
+
+struct overflow_me {
+  char buffer[16];
+  char* to_copy_to;
+};
+
+int main(int argc, char* argv[]) {
+  struct overflow_me locals;
+  locals.to_copy_to = unimportant_buffer;
+
+  memset(locals.buffer, 0, 16);
+  strncpy(password_buffer, "PASSWORD", 12);
+
+  //print_msg();
+
+  printf("Enter the password: ");
+  scanf("%u %20s", &key, locals.buffer);
+
+  {{ expanded_switch_statement }}
+
+  if (strncmp(password_buffer, SECRET, 8)) {
+    printf("Try again.\n");
+  } else {
+    printf("Good Job.\n");
+  }
+
+  return 0;
+}

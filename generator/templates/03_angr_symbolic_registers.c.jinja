@@ -1,0 +1,65 @@
+#include <stdio.h>
+#include <stdlib.h>
+
+// The three inputs are held in named registers so the challenge is about
+// injecting symbols into registers. The register set is the one arch-specific
+// part of this level: i386 uses eax/ebx/edx; x86-64 uses the callee-saved
+// r13/r14/r15 (which GCC accepts as global register variables without warnings).
+{% if arch == "x86" -%}
+register int reg0 asm("eax");
+register int reg1 asm("ebx");
+register int reg2 asm("edx");
+{%- else -%}
+register int reg0 asm("r13");
+register int reg1 asm("r14");
+register int reg2 asm("r15");
+{%- endif %}
+
+char msg[] = "{{ description }}";
+
+void print_msg() {
+  printf("%s", msg);
+}
+
+int complex_function_1(int input) {
+{{ complex_function_1 }}
+  return input;
+}
+
+int complex_function_2(int input) {
+{{ complex_function_2 }}
+  return input;
+}
+
+int complex_function_3(int input) {
+{{ complex_function_3 }}
+  return input;
+}
+
+void get_user_input() {
+  int first, second, third;
+  scanf("%x %x %x", &first, &second, &third);
+  reg0 = first;
+  reg1 = second;
+  reg2 = third;
+}
+
+int main(int argc, char* argv[]) {
+  //print_msg();
+  printf("Enter the password: ");
+  get_user_input();
+  int non_eax = reg0;
+  int non_ebx = reg1;
+  int non_edx = reg2;
+  non_eax = complex_function_1(non_eax);
+  non_ebx = complex_function_2(non_ebx);
+  non_edx = complex_function_3(non_edx);
+
+  if (non_eax || non_ebx || non_edx) {
+    printf("Try again.\n");
+  } else {
+    printf("Good Job.\n");
+  }
+
+  return 0;
+}
