@@ -4,9 +4,9 @@
 
 #define SECRET "{{ secret }}"
 
-/* padding0 and padding1 are random-sized globals that bracket user_input, so its
-   address lands somewhere different every seed. The learner has to read the real
-   address out of the binary instead of hardcoding a guessable one. */
+/* padding0 and padding1 are globals of random size around user_input, so its
+   address is different for every seed. You have to read the real address from
+   the binary instead of guessing it. */
 char padding0[ {{ padding0 }} ];
 char user_input[32+1];
 char padding1[ {{ padding1 }} ];

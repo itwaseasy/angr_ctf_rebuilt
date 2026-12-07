@@ -17,7 +17,7 @@ def main(argv):
   # 6A 10             push  0x10
   # 68 2C C0 04 08    push  0x0804C02C
   # E8 ED FE FF FF    call  check_equals_
-  # 83 C4 10          add   esp, 10h
+  # 83 C4 10          add   esp, 0x10
   instruction_to_skip_length = 18
 
   @project.hook(check_equals_called_address, length=instruction_to_skip_length)

@@ -1,2 +1,2 @@
-# angr 10 vendors claripy as angr.claripy — do NOT add a separate claripy here.
+# angr 10 vendors claripy as angr.claripy, so don't add a separate claripy here.
 angr[unicorn]==10.0.5

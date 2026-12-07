@@ -1,23 +1,24 @@
-# Teaches: analysing a SHARED LIBRARY in isolation -- a .so is not a runnable
-# program (no entry point/main), so instead of entry_state you load it at a base
-# address of your choice and START INSIDE a function with factory.call_state,
-# passing its arguments yourself. There is no stdout to search for here, so you
-# find the point just before the function returns and constrain its RETURN VALUE.
-# New tools: Project(..., load_options={'main_opts': {'base_addr': ...}}),
-# factory.call_state(func_addr, arg0, arg1, ...), and constraining state.regs.eax.
-# Arch-independent (call_state applies the right calling convention for you, and
-# the int return lands in eax on both arches); the same script solves both .so's.
+# This level analyzes a shared library on its own. A .so isn't a program you can
+# run (there's no entry point and no main), so instead of entry_state you load it
+# at a base address you choose and start inside a function with
+# factory.call_state, passing its arguments yourself. There's no stdout to
+# search here either, so you find the point right before the function returns
+# and constrain its return value. You'll need Project(...,
+# load_options={'main_opts': {'base_addr': ...}}), factory.call_state(func_addr,
+# arg0, arg1, ...) and a constraint on state.regs.eax. The same approach works on
+# both arches (call_state uses the right calling convention for you, and the int
+# return value is in eax on both), only the offsets differ.
 #
 # The shared library has the function validate, which takes a string and returns
 # either true (1) or false (0). The binary calls this function. If it returns
-# true, the program prints "Good Job." otherwise, it prints "Try again."
+# true, the program prints "Good Job.", otherwise it prints "Try again."
 #
 # Note: When you run this script, make sure you run it on
 # lib14_angr_shared_library.so, not the executable. This level is intended to
 # teach how to analyse binary formats that are not typical executables.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 

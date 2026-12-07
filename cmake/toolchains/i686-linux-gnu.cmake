@@ -1,4 +1,4 @@
-# Target: Linux i386 ELF, glibc, gcc -m32 (needs multilib; provided by the build image).
+# Target: Linux i386 ELF, glibc, gcc -m32 (needs multilib, the build image has it).
 set(ANGRCTF_ARCH "x86" CACHE STRING "angr_ctf target arch key")
 set(CMAKE_C_COMPILER gcc)
 set(CMAKE_C_FLAGS_INIT "-m32")

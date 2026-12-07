@@ -1,11 +1,13 @@
-# Teaches: turning a buffer overflow into an ARBITRARY READ. A struct lays a
-# 16-byte buffer right before a `char* to_print`, and scanf("%20s") overruns the
-# buffer by 4 bytes into that pointer -- so the user controls where puts() reads
-# from. The exploit steers to_print at the "Good Job." string. New ideas: inspect
-# a call's argument mid-exploration (here, puts') and constrain it to a target
-# address, and stash the scanf symbols in state.globals to read the answer back.
-# This is the x86 build: puts' argument is on the STACK (cdecl), at [esp+4]; the
-# x64 build reads it from a register -- see scaffold15_x64.py.
+# This level turns a buffer overflow into an arbitrary read. A struct puts a
+# 16-byte buffer right before a `char* to_print`, and scanf("%20s") writes 4
+# bytes past the buffer into that pointer, so the user controls where puts()
+# reads from. The exploit points to_print at the "Good Job." string. You'll
+# check a call's argument during exploration (here, the one for puts) and
+# constrain it to a target address, and keep the scanf symbols in
+# state.globals to read the answer back.
+#
+# This is the x86 build: the argument of puts is on the stack (cdecl), at
+# [esp+4]. The x64 build gets it from a register, see scaffold15_x64.py.
 #
 # This binary takes both an integer and a string as a parameter. A certain
 # integer input causes the program to reach a buffer overflow with which we can
@@ -38,7 +40,7 @@
 # #include <stdint.h>
 #
 # char* try_again = "Try again.";
-# // Pinned to an address made of uppercase ASCII bytes; main never names it.
+# // Pinned to an address made of uppercase ASCII bytes. main never refers to it.
 # const char good_job[] = "Good Job.";
 # uint32_t key;
 #
@@ -75,7 +77,7 @@
 # }
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -88,9 +90,10 @@ def main(argv):
   # (!)
   initial_state = ???
 
-  # Again, scanf needs to be replaced -- here so we can constrain the string to
-  # typeable characters and remember its symbols. (angr 10's built-in scanf can
-  # drive "%u %20s" on its own, but replacing it is the lesson, as in level 11.)
+  # Again, scanf needs to be replaced. Here we replace it so we can limit the
+  # string to characters you can type and keep its symbols. (angr 10's built-in
+  # scanf can handle "%u %20s" by itself, but replacing it is the lesson, as in
+  # level 11.)
   class ReplacementScanf(angr.SimProcedure):
     # Hint: scanf("%u %20s")
     def run(self, format_string, ???, ???):
@@ -108,9 +111,12 @@ def main(argv):
         # experiment, once you have a working solution, would be to run the code
         # without constraining the characters to the printable range of ASCII.
         # Even though the solution will technically work without this, it's more
-        # difficult to enter in a solution that contains character you can't
+        # difficult to enter in a solution that contains characters you can't
         # copy, paste, or type into your terminal or the web form that checks
         # your solution.
+        # Leave out the space (0x20), though. It's printable, but %s stops reading
+        # at whitespace, so an answer with spaces fails on the real binary. And angr
+        # does pick spaces if you let it.
         # (!)
         self.state.add_constraints(char >= ???, char <= ???)
 
@@ -157,7 +163,7 @@ def main(argv):
     puts_parameter = state.memory.load(???, ???, endness=project.arch.memory_endness)
 
     # The following function takes a bitvector as a parameter and checks if it
-    # can take on more than one value. While this does not necessary tell us we
+    # can take on more than one value. While this does not necessarily tell us we
     # have found an exploitable state, it is a strong indication that the
     # bitvector we checked may be controllable by the user.
     # Use it to determine if the pointer passed to puts is symbolic.
@@ -190,7 +196,7 @@ def main(argv):
 
   simulation = project.factory.simgr(initial_state)
 
-  # In order to determine if we have found a vulnerable call to 'puts',  we need
+  # In order to determine if we have found a vulnerable call to 'puts', we need
   # to run the function check_puts (defined above) whenever we reach a 'puts'
   # call. To do this, we will look for the place where the instruction pointer,
   # state.addr, is equal to the beginning of the puts function.

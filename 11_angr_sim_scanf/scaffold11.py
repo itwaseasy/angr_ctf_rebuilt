@@ -1,21 +1,21 @@
-# Teaches: writing your own SimProcedure to stand in for a libc function, and
-# carrying the recovered symbolic values out of the hook. New tools: minting your
-# own claripy.BVS inside run() for each field, memory.store with
-# endness=project.arch.memory_endness to write them where the pointer args point,
-# and self.state.globals to stash bitvectors for retrieval from the found state.
-# Arch-independent technique; the scanf symbol is per-binary (find it by
-# disassembling).
+# In this level you write your own SimProcedure to replace a libc function, and
+# get the recovered symbolic values out of the hook. You create a claripy.BVS
+# inside run() for each field, write them with memory.store and
+# endness=project.arch.memory_endness where the pointer args point, and save
+# the bitvectors in self.state.globals to use them from the found state. The
+# same approach works on both arches. The scanf symbol is the same on both, but
+# it isn't plain "scanf", so find it by disassembling.
 #
 # The program reads two numbers with scanf("%u %u", ...) and compares them to a
-# transformed secret. The original challenge needed a replacement because older
-# angr couldn't bind multiple conversions from one scanf -- angr 10's built-in
-# scanf handles "%u %u" fine, so you *could* just run from the entry point and let
-# it drive the input. The skill this level teaches is the replacement itself:
-# writing a SimProcedure for a function when the built-in model isn't enough, which
-# is the tool you reach for elsewhere.
+# transformed secret. The original challenge replaced scanf because, according to
+# its text, angr couldn't handle more than one conversion in a scanf back then.
+# The built-in scanf in angr 10 handles "%u %u" fine, so you could just run from
+# the entry point and let it handle the input. But this level is about the
+# replacement itself: writing a SimProcedure for a function when angr's built-in
+# model isn't enough.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 

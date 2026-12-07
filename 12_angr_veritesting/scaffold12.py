@@ -1,30 +1,29 @@
-# Teaches: taming path explosion with Veritesting, which statically analyses a
-# branch-heavy region and merges the paths through it instead of forking a state per
-# branch. New tool: the veritesting=True flag on factory.simgr. Everything else is
-# the level-02 pattern -- explore by a stdout predicate, read the solved stdin.
-# Arch-independent; the same script solves both binaries.
+# This level is about Veritesting. It analyzes a region with lots of branches
+# statically and merges the paths through it, instead of forking a state on every
+# branch. Turning it on is just veritesting=True in factory.simgr, the rest looks
+# like level 02: explore by what's printed to stdout and read the solved stdin.
+# The same script solves both binaries.
 #
-# The password check is 16 independent if branches, each bumping a counter. On its
-# own, angr forks the state at every if, so by the end there are 2**16 = 65536 live
-# paths and the search doesn't finish. Veritesting merges the branches back into a
-# single state at each join, so the explosion never happens -- it solves in a couple
-# of seconds. Turning it on is a single keyword; the rest looks like level 02.
+# The password check is 16 independent ifs, each bumping a counter. Without
+# Veritesting, angr forks the state at every if, so you end up with 2**16 = 65536
+# paths and the search never finishes. With it, the branches merge back into one
+# state after each if, and it solves in a couple of seconds.
 #
-# angr-10 note: upstream's check was a 32-iteration loop, solved with veritesting on
-# older angr. Under angr 10 veritesting no longer merges a loop body -- it forks
-# every path anyway -- which looks like a regression (where exactly is unclear; see
-# NOTES.md). It still merges straight-line branches, so the check here is unrolled
-# into 16 ifs. Level 12_1 keeps the loop form and merges states by hand, the
-# technique that still handles a loop in angr 10.
+# A note on angr 10: upstream's check was a 32-iteration loop solved with
+# Veritesting on older angr. In angr 10 Veritesting doesn't seem to merge a loop
+# body anymore, it forks every path anyway. It still merges straight-line
+# branches, so the check here is unrolled into 16 ifs (NOTES.md has the details).
+# Level 12_1 keeps the loop and merges the states by hand, which still works in
+# angr 10.
 
 import angr
 import sys
 import logging
 
-# Veritesting builds its own CFG from a fresh state that doesn't carry the SYMBOL_FILL
-# options set below, so it warns about reading unspecified registers (es/gs on x86).
-# Harmless, and your entry_state options can't reach that internal state -- so just
-# quiet this one logger.
+# Veritesting builds its own CFG from a new state that doesn't have the SYMBOL_FILL
+# options set below, so it warns about reading unspecified registers (es/gs on
+# x86, ftop on x86-64). The warnings are harmless, and the entry_state options
+# can't reach that internal state, so we just silence this one logger.
 logging.getLogger('angr.storage.memory_mixins.default_filler_mixin').setLevel(logging.ERROR)
 
 def main(argv):
@@ -36,7 +35,8 @@ def main(argv):
                     angr.options.SYMBOL_FILL_UNCONSTRAINED_REGISTERS}
   )
 
-  # The one new idea in this level: enable Veritesting when you build the manager.
+  # Turn on Veritesting when you build the simulation manager. That's the only new
+  # thing in this level.
   simulation = project.factory.simgr(initial_state, veritesting=True)
 
   def is_successful(state):

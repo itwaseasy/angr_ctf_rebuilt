@@ -1,21 +1,22 @@
-# Teaches: injecting symbolic values into global MEMORY at a fixed address. New
-# tools: state.memory.store(address, bitvector) to place a symbol where scanf would
-# have written it, and solver.eval(bitvector, cast_to=bytes) to read a STRING
-# solution back out (previous levels solved for integers).
+# This level puts symbolic values into global memory at a fixed address. You'll
+# need state.memory.store(address, bitvector) to place a symbol where scanf
+# would have written it, and solver.eval(bitvector, cast_to=bytes) to get a
+# string back (the earlier levels solved for integers).
 #
 # The program reads four 8-char strings with scanf("%8s %8s %8s %8s") into one
 # global buffer, runs each character through a transform, and compares the result
-# to a fixed target. You *could* run from the entry point and let angr drive the
-# scanf (angr 10 handles it) — but the skill this level teaches is starting after
-# the read and dropping your symbols straight into the global buffer, at the
-# address the binary shows scanf writing to.
+# to a fixed target. You could run from the entry point and let angr handle the
+# scanf (angr 10 can do it), but this level is about starting after the read
+# and dropping your symbols straight into the global buffer, at the address the
+# binary shows scanf writing to.
 #
-# Unlike levels 03/04 the injection target here is MEMORY, not registers or the
-# stack, so there is no stack frame to reconstruct and nothing arch-specific: the
-# same script solves the x86 and x86-64 binaries once you read each one's address.
+# Unlike in levels 03 and 04, the symbols go into memory, not into registers or
+# onto the stack. So there's no stack frame to rebuild and nothing depends on
+# the arch: the same script solves the x86 and x86-64 binaries, you only need
+# each one's address.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 

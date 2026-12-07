@@ -13,8 +13,9 @@ set(GEN_DIR "${CMAKE_BINARY_DIR}/generated")
 set(GENERATOR "${CMAKE_SOURCE_DIR}/generator/generate.py")
 set(DIST_DIR "${CMAKE_SOURCE_DIR}/dist/${ANGRCTF_ARCH}")
 
-# Stage 1: generate sources + manifest at configure time — levels 15-17 derive
-# linker flags from the seed, so they must exist before targets are defined.
+# Stage 1: generate the sources and the manifest at configure time. Levels 15-17
+# get their linker flags from the seed, so the manifest has to exist before the
+# targets are defined.
 file(GLOB _templates "${CMAKE_SOURCE_DIR}/generator/templates/*")
 file(GLOB _randomizers "${CMAKE_SOURCE_DIR}/generator/randomizers/*.py")
 set_property(DIRECTORY APPEND PROPERTY CMAKE_CONFIGURE_DEPENDS
@@ -42,13 +43,13 @@ function(angrctf_add_level)
     set_target_properties(${L_NAME} PROPERTIES RUNTIME_OUTPUT_DIRECTORY "${DIST_DIR}")
 
   elseif(L_KIND STREQUAL "shared")
-    # Two artifacts: the .so angr analyses, and a harness exe that links it so a
-    # human (and `echo pw | binary`) can still run the challenge. The .so's build
-    # flags are fixed for the kind (PIC, no canary); the harness uses the level's
-    # own CFLAGS/LDFLAGS like any exe.
+    # Two artifacts: the .so that angr analyzes, and a harness exe linked against it,
+    # so you can still run the challenge (`echo pw | binary`). The .so always gets
+    # the same flags (PIC, no canary), and the harness gets the level's own
+    # CFLAGS/LDFLAGS like any exe.
     add_library(${L_NAME}_lib SHARED ${L_LIB_SOURCES})
     set_target_properties(${L_NAME}_lib PROPERTIES
-      OUTPUT_NAME "${L_NAME}"                 # -> lib${L_NAME}.so (CMake adds lib/.so)
+      OUTPUT_NAME "${L_NAME}"                 # gives lib${L_NAME}.so (CMake adds lib and .so)
       LIBRARY_OUTPUT_DIRECTORY "${DIST_DIR}")
     target_compile_options(${L_NAME}_lib PRIVATE -fpic -fno-stack-protector)
 
@@ -56,7 +57,7 @@ function(angrctf_add_level)
     target_compile_options(${L_NAME} PRIVATE ${L_CFLAGS})
     target_link_options(${L_NAME} PRIVATE ${L_LDFLAGS})
     target_link_libraries(${L_NAME} PRIVATE ${L_NAME}_lib)
-    # $ORIGIN rpath: the exe finds its .so sitting next to it in dist/<arch>/.
+    # $ORIGIN rpath: the exe finds its .so next to it in dist/<arch>/.
     set_target_properties(${L_NAME} PROPERTIES
       RUNTIME_OUTPUT_DIRECTORY "${DIST_DIR}"
       BUILD_RPATH "$ORIGIN")

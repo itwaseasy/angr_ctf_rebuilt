@@ -6,11 +6,12 @@
 
 char msg[] = "{{ description }}";
 char* try_again = "Try again.";
-// Pinned via --section-start=.secret to an address whose bytes are all uppercase
-// ASCII, so the overflow below -- constrained to typeable characters -- can spell
-// a pointer to it. main never names good_job; the exploit makes to_print point here.
-// aligned(1) stops gcc over-aligning the array (it would pad it up to 16 bytes),
-// so it sits at offset 0 of .secret and its address IS the pinned section start.
+// Pinned with --section-start=.secret to an address made of uppercase ASCII bytes,
+// so the overflow below (limited to characters you can type) can spell a pointer
+// to it. main never refers to good_job, the exploit makes to_print point here.
+// aligned(1) stops gcc from over-aligning the array (on x86-64 it would pad it up
+// to 16 bytes), so it sits at offset 0 of .secret, and its address is the pinned
+// section start.
 const char good_job[] __attribute__((section(".secret"), aligned(1))) = "Good Job.";
 uint32_t key;
 

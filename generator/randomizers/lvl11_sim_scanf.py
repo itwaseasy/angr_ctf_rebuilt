@@ -1,15 +1,14 @@
 """Level 11 (11_angr_sim_scanf) generator.
 
 An 8-char secret (strncpy'd into password[] and run through complex_function by the
-template), three padding globals that shift buffer0/buffer1's addresses per seed,
-and the opaque if/else tree (shared with 02/10) whose leaf is a scanf("%u %u", ...)
-plus a strncmp of each field against a 4-byte half of the transformed secret.
+template), three padding globals that move buffer0 and buffer1 with the seed, and
+the if/else tree from 02 and 10, where the leaf is a scanf("%u %u", ...) plus a strncmp of each field against a 4-byte half of the transformed secret.
 """
 from .common import random_string, opaque_if_else_tree
 
 _PAD_MAX = 2 ** 16
 _TREE_DEPTH = 8
-_MAGIC = 0xDEADBEEF   # the C sets `x` to this; the opaque predicates are true iff x == it
+_MAGIC = 0xDEADBEEF   # the C sets `x` to this, and the opaque predicates are true only if x == it
 
 _LEAF = (
     'scanf("%u %u", (uint32_t*) buffer0, (uint32_t*) buffer1); '

@@ -1,13 +1,15 @@
-# Teaches: exploiting an UNCONSTRAINED state -- when user input overwrites a saved
-# return address, the instruction pointer itself becomes symbolic, and you steer it.
-# scanf("%s") overflows an 8-byte buffer past read_input's saved return address; once
-# that return executes, eip is whatever you wrote. The goal is to jump to print_good
-# (which prints "Good Job." and exits -- main never calls it). New ideas: tell angr to
-# keep unconstrained states (save_unconstrained), drive the stepping loop yourself
-# (explore's find= is never called on an unconstrained state), and constrain the
-# symbolic eip to a target address. This is the x86 build: the saved return address is
-# 4 bytes, so eip = print_good's (printable) address directly; the x64 build has an
-# 8-byte slot and a twist -- see scaffold17_x64.py.
+# This level exploits an unconstrained state. When user input overwrites a saved return
+# address, the instruction pointer itself becomes symbolic, and you decide where it
+# goes. scanf("%s") overflows an 8-byte buffer past the saved return address of
+# read_input, so once that return executes, eip is whatever you wrote. The goal is to
+# jump to print_good (it prints "Good Job." and exits, and main never calls it). You
+# tell angr to keep unconstrained states (save_unconstrained), run the stepping loop
+# yourself (explore's find= is never called on an unconstrained state), and constrain
+# the symbolic eip to a target address.
+#
+# This is the x86 build: the saved return address is 4 bytes, so eip is just the
+# (printable) address of print_good. The x64 build has an 8-byte slot and one more
+# problem, see scaffold17_x64.py.
 #
 # An unconstrained state occurs when there are too many
 # possible branches from a single instruction. This occurs, among other ways,
@@ -41,12 +43,12 @@ def main(argv):
   path_to_binary = argv[1]
   project = angr.Project(path_to_binary)
 
-  # angr-10 note: upstream passed stdin=<a symbolic bitvector> here. In angr 10 that
-  # path no longer works with scanf's format parser: handing it a custom stdin object
-  # either raises a claripy type error (x86, a 32- vs 64-bit width mismatch inside the
-  # parser) or over-constrains the state to unsat (x64). Instead use the DEFAULT symbolic
-  # stdin and read the solved bytes back at the very end with state.posix.dumps(0) --
-  # the same idiom you used for the no-hook solves in levels 15 and 16.
+  # A note on angr 10: upstream passed stdin=<a symbolic bitvector> here. In angr 10
+  # this doesn't work with the scanf format parser anymore. A custom stdin object either
+  # raises a claripy type error (x86, a 32- vs 64-bit width mismatch inside the parser)
+  # or makes the state unsat (x64). So use the default symbolic stdin, and read the
+  # solved bytes back at the very end with state.posix.dumps(0), as in the early levels
+  # (00-02).
   # (!)
   initial_state = project.factory.entry_state(
           add_options = {
@@ -57,19 +59,20 @@ def main(argv):
 
   # scanf("%s") reads into buffer[8] with no field width, so angr's format parser scans
   # the symbolic stdin and keeps up to buf_symbolic_bytes of the input bytes symbolic
-  # (default 60). The overflow only reaches the saved return address if that SYMBOLIC
-  # region extends that far, so set this larger than read_input's whole stack frame
-  # (buffer -> saved return address -- the distance you read off the disassembly). Too
-  # small and the symbolic bytes stop short of the return slot: you get no unconstrained
-  # state at all, or one whose pc you cannot steer to print_good. (The parser's other
-  # limit, max_str_len, only caps how far it scans for a newline; its default of 128
-  # already exceeds any frame this binary can have, so you don't need to touch it.)
+  # (default 60). The overflow only reaches the saved return address if that symbolic
+  # region goes that far, so set this larger than read_input's whole stack frame (from
+  # the buffer to the saved return address, the distance you read off the disassembly).
+  # If it's too small, the symbolic bytes stop before the return slot, and you get no
+  # unconstrained state at all, or one whose pc you can't point at print_good. (The
+  # parser's other limit, max_str_len, only caps how far it scans for a newline. Its
+  # default of 128 is already bigger than any frame this binary can have, so you don't
+  # need to touch it.)
   # (!)
   initial_state.libc.buf_symbolic_bytes = ???
 
   # The save_unconstrained=True parameter specifies to Angr to not throw out
   # unconstrained states. Instead, it will move them to the list called
-  # 'simulation.unconstrained'.  Additionally, we will be using a few stashes
+  # 'simulation.unconstrained'. Additionally, we will be using a few stashes
   # that are not included by default, such as 'found' and 'not_needed'. You will
   # see how these are used later.
   # (!)
@@ -107,7 +110,7 @@ def main(argv):
   # engine to continue. (Where should the program jump to if eax could be
   # anything?) Normally, when Angr encounters an unconstrained state, it throws
   # it out. In our case, we want to exploit the unconstrained state to jump to
-  # a location of our choosing.  Check if there are still unconstrained states
+  # a location of our choosing. Check if there are still unconstrained states
   # by examining the simulation.unconstrained list.
   # (!)
   def has_unconstrained_to_check():
@@ -147,10 +150,10 @@ def main(argv):
     # (!)
     solution_state.add_constraints(solution_state.regs.eip == ???)
 
-    # Constrain the symbolic input to the printable range (capital letters) so the
-    # solution is typeable. The bytes scanf read are in solution_state.posix.stdin
-    # .content, as tuples of (data, size) -- iterate them like you did in levels 15
-    # and 16.
+    # Constrain the symbolic input to the printable range (capital letters), so that you
+    # can type the solution. The bytes scanf read are in
+    # solution_state.posix.stdin.content, as tuples of (data, size). Constrain each byte
+    # with chop(bits=8), like you did in levels 15 and 16.
     # (!)
     for packet, _size in solution_state.posix.stdin.content:
       for byte in packet.chop(bits=8):

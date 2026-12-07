@@ -1,26 +1,29 @@
-# Teaches: replacing a function with a reusable angr.SimProcedure registered on its
-# SYMBOL, so it stands in everywhere the function is called. New tools: an
-# angr.SimProcedure subclass whose run(self, ...) models the function in Python (args
-# arrive as bitvectors per the calling convention -- arch-independent, no stack/reg
-# reading), self.state inside run, a Pythonic return, and project.hook_symbol(name,
-# Proc()).
-
+# This level replaces a function with an angr.SimProcedure hooked on its symbol,
+# so it works everywhere the function is called. You write a subclass of
+# angr.SimProcedure, and its run(self, ...) does what the function does, in
+# Python. The arguments come in as bitvectors, taken according to the calling
+# convention, so you don't read the stack or registers yourself, and the same
+# code works on both arches. Inside run you use self.state and return a value
+# the normal Python way, and then you register the class with
+# project.hook_symbol(name, Proc()).
+#
 # This challenge is similar to the previous one. It operates under the same
 # premise that you will have to replace the check_equals_ function. In this
-# case, however, check_equals_ is called so many times that it wouldn't make
-# sense to hook where each one was called. Instead, use a SimProcedure to write
-# your own check_equals_ implementation and then hook the check_equals_ symbol
-# to replace all calls to check_equals_ with a call to your SimProcedure.
+# case, however, check_equals_ is called from so many places (256 of them) that
+# it wouldn't make sense to hook where each one was called. Instead, use a
+# SimProcedure to write your own check_equals_ implementation and then hook the
+# check_equals_ symbol to replace all calls to check_equals_ with a call to your
+# SimProcedure.
 #
 # You may be thinking:
 #   Why can't I just use hooks? The function is called many times, but if I hook
 #   the address of the function itself (rather than the addresses where it is
 #   called), I can replace its behavior everywhere. Furthermore, I can get the
-#   parameters by reading them off the stack (with memory.load(regs.esp + xx)),
-#   and return a value by simply setting eax! Since I know the length of the
-#   function in bytes, I can return from the hook just before the 'ret'
-#   instruction is called, which will allow the program to jump back to where it
-#   was before it called my hook.
+#   parameters by reading them off the stack (with memory.load(regs.esp + xx))
+#   on x86, or from rdi and rsi on x86-64, and return a value by simply setting
+#   eax! Since I know the length of the function in bytes, I can return from the
+#   hook just before the 'ret' instruction is called, which will allow the
+#   program to jump back to where it was before it called my hook.
 # If you thought that, then congratulations! You have just invented the idea of
 # SimProcedures! Instead of doing all of that by hand, you can let the already-
 # implemented SimProcedures do the boring work for you so that you can focus on
@@ -29,7 +32,7 @@
 # unfortunately it is not covered in this CTF.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -62,13 +65,19 @@ def main(argv):
     #
     # class ReplacementAddIfPositive(angr.SimProcedure):
     #   def run(self, a, b):
-    #     if a >= 0 and b >=0:
+    #     if a >= 0 and b >= 0:
     #       return a + b
     #     else:
     #       return 0
     #
+    # (Careful: this works only if a and b are concrete. A Python if on a
+    # symbolic condition doesn't raise an error in angr 10, it silently takes
+    # the true branch. And >= on bitvectors is an unsigned comparison, so a >= 0
+    # is always true anyway. With symbolic values, use claripy.If, like in the
+    # previous level.)
+    #
     # Finish the parameters to the check_equals_ function. Reminder:
-    # int check_equals_AABBCCDDEEFFGGHH(char* to_check, int length) { ...
+    # int check_equals_AABBCCDDEEFFGGHH(char* to_check, size_t length) { ...
     # (!)
     def run(self, to_check, ???):
       # We can almost copy and paste the solution from the previous challenge.

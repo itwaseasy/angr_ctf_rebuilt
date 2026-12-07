@@ -1,9 +1,9 @@
 #!/usr/bin/env bash
 # Build every level for one or more architectures into dist/<arch>/.
-# Runs in the build image (docker/Dockerfile) or any Linux host with a
-# 32-bit multilib gcc.
+# Runs in the build image (docker/Dockerfile) or on any Linux host with a
+# multilib gcc (for -m32), CMake 3.24+ and Python 3 with jinja2.
 #
-# Usage:  build.sh [arch ...]     arch is x64 or x86; with none, builds both
+# Usage:  build.sh [arch ...]     arch is x64 or x86, without args it builds both
 # Env:    ANGRCTF_SEED            generation seed (default: "default")
 set -euo pipefail
 
@@ -25,7 +25,7 @@ build_arch() {
   cmake --build "$root/build/$arch"
 }
 
-# No args -> build both architectures.
+# No args: build both architectures.
 if [ $# -eq 0 ]; then
   set -- x64 x86
 fi

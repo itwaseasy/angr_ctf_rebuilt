@@ -1,5 +1,5 @@
-# Teaches: pruning the search with avoid= so a branchy check doesn't explode.
-# New tool: explore(find=address, avoid=address).
+# This level adds avoid=, so angr drops the paths that have already failed
+# instead of following them. You'll need explore(find=address, avoid=address).
 import angr
 import sys
 
@@ -12,20 +12,21 @@ def main(argv):
   )
   simulation = project.factory.simgr(initial_state)
 
-  # Unlike level 00, a single find= address won't get you there in reasonable
-  # time. The password check is compiled into a huge tree of nested branches. If
-  # you only pass find=, angr forks the state at every branch, so the number of
-  # live paths explodes exponentially long before any of them reach the goal.
+  # The password check is compiled into a huge tree of nested branches (13
+  # levels deep). With only find=, angr forks the state at every branch and
+  # keeps every path, even the ones that have already failed. angr 10 still
+  # gets there, but it's 15-20 times slower and keeps hundreds of states alive
+  # instead of a few.
   #
-  # The fix is to also pass avoid=. On each wrong branch the tree calls a small
-  # function that dooms the path (it clears a flag the success check requires).
-  # Point avoid= at that function and angr discards a state the instant it goes
-  # wrong, pruning the dead subtrees early and keeping the search small.
+  # So also pass avoid=. On each wrong branch the tree calls a small function
+  # that kills the path (it clears a flag the success check requires). Point
+  # avoid= at that function and angr drops a state as soon as it takes a wrong
+  # branch, so the dead subtrees are never explored.
   #
   # The binary is large, but everything you need is near the beginning of the
   # address space:
   #   - print_good_address: the address that prints "Good Job."
-  #   - will_not_succeed_address: the path-dooming function to steer away from
+  #   - will_not_succeed_address: the function that kills the path
   # (!)
   print_good_address = ???
   will_not_succeed_address = ???

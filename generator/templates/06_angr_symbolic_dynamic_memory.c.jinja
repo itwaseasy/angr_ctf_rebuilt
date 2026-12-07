@@ -5,8 +5,8 @@
 #define SECRET0 "{{ secret0 }}"
 #define SECRET1 "{{ secret1 }}"
 
-/* padding0 is a random-sized global that shifts the buffer-pointer globals below
-   it, so their addresses land somewhere different every seed. */
+/* padding0 is a global of random size that moves the pointer globals below it,
+   so their addresses are different for every seed. */
 char padding0[{{ padding0 }}];
 char* buffer0;
 char* buffer1;

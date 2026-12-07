@@ -1,10 +1,11 @@
 #include <stdio.h>
 #include <stdlib.h>
 
-// The three inputs are held in named registers so the challenge is about
-// injecting symbols into registers. The register set is the one arch-specific
-// part of this level: i386 uses eax/ebx/edx; x86-64 uses the callee-saved
-// r13/r14/r15 (which GCC accepts as global register variables without warnings).
+// The three inputs are kept in named registers, so the challenge is about putting
+// symbols into registers. The registers are the only part of this level that
+// depends on the arch: i386 uses eax/ebx/edx, and x86-64 uses the callee-saved
+// r13/r14/r15 (GCC takes those as global register variables without warnings,
+// unlike eax/edx on i386).
 {% if arch == "x86" -%}
 register int reg0 asm("eax");
 register int reg1 asm("ebx");

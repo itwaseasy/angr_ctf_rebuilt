@@ -8,11 +8,11 @@
 
 char msg[] = "{{ description }}";
 char unimportant_buffer[16];
-// Pinned via --section-start=.secret to an address whose bytes are all uppercase
-// ASCII, so the overflow below -- constrained to typeable characters -- can spell
-// a pointer to it as the strncpy DESTINATION. aligned(1) stops gcc over-aligning
-// the array (it would pad it up to 16 bytes), so it sits at offset 0 of .secret
-// and its address IS the pinned section start.
+// Pinned with --section-start=.secret to an address made of uppercase ASCII bytes,
+// so the overflow below (limited to characters you can type) can spell a pointer
+// to it as the strncpy destination. aligned(1) stops gcc from over-aligning the
+// array (on x86-64 it would pad it up to 16 bytes), so it sits at offset 0 of
+// .secret, and its address is the pinned section start.
 char password_buffer[16] __attribute__((section(".secret"), aligned(1)));
 uint32_t key;
 

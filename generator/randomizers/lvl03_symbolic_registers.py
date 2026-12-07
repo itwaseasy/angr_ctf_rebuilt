@@ -1,9 +1,9 @@
 """Level 03 (03_angr_symbolic_registers) generator.
 
-Each of the three complex_function_N bodies is a run of 16-48 random
-`input += N;` / `input ^= N;` statements -- every operation invertible, so each
-body has a unique inverse. Arch-independent: the register binding lives in the
-template, not here.
+Each of the three complex_function_N bodies is 16-48 random `input += N;` or
+`input ^= N;` statements. Every operation can be inverted, so each body has only
+one inverse. Nothing here depends on the arch, the register binding is in the
+template.
 """
 _UINT32 = 0xFFFFFFFF
 

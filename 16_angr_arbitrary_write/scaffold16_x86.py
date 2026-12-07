@@ -1,12 +1,14 @@
-# Teaches: turning a buffer overflow into an ARBITRARY WRITE. Same struct trick as
-# level 15, but now the overflow redirects strncpy's DESTINATION pointer while you
-# also control its SOURCE contents -- so you can write data of your choosing to an
-# address of your choosing. The exploit points the copy at the password buffer and
-# fills it with the secret, so the final strncmp passes. New idea vs. 15: inspect
-# BOTH of a call's parameters (the dest pointer AND the source contents) and
-# constrain them together. This is the x86 build: strncpy's arguments are on the
-# STACK (cdecl) -- see the diagram in check_strncpy; the x64 build reads them from
-# registers -- see scaffold16_x64.py.
+# This level turns a buffer overflow into an arbitrary write. It's the same struct
+# trick as in level 15, but now the overflow changes the destination pointer of
+# strncpy, and you also control what it copies, so you can write any data to any
+# address. The exploit points the copy at the password buffer and fills it with
+# the secret, so the final strncmp passes. Compared to level 15, you check both
+# parameters of a call (the dest pointer and the source contents) and constrain
+# them together.
+#
+# This is the x86 build: the arguments of strncpy are on the stack (cdecl), see
+# the diagram in check_strncpy. The x64 build gets them from registers, see
+# scaffold16_x64.py.
 #
 # Essentially, the program does the following:
 #
@@ -41,7 +43,7 @@
 # secure_buffer.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -63,6 +65,7 @@ def main(argv):
       # %20s
       scanf1 = claripy.BVS('scanf1', ???)
 
+      # Printable, but no space, same as level 15: %s stops reading at whitespace.
       for char in scanf1.chop(bits=8):
         self.state.add_constraints(char >= ???, char <= ???)
 
@@ -77,7 +80,7 @@ def main(argv):
 
   # In this challenge, we want to check strncpy to determine if we can control
   # both the source and the destination. It is common that we will be able to
-  # control at least one of the parameters, (such as when the program copies a
+  # control at least one of the parameters (such as when the program copies a
   # string that it received via stdin).
   def check_strncpy(state):
     # The stack will look as follows:
@@ -128,7 +131,7 @@ def main(argv):
       # they are indexed in an odd way. The ranges must start with a high value
       # and end with a low value. Additionally, the bits are indexed from right
       # to left. For example, let a bitvector, b, equal 'ABCDEFGH', (64 bits).
-      # The following will read bit 0-7 (total of 1 byte) from the right-most
+      # The following will read bits 0-7 (total of 1 byte) from the right-most
       # bit (the end of the string).
       #  b[7:0] == 'H'
       # To access the beginning of the string, we need to access the last 16
@@ -147,12 +150,9 @@ def main(argv):
       # (!)
       does_dest_equal_buffer_address = ???
 
-      # In the previous challenge, we copied the state, added constraints to the
-      # copied state, and then determined if the constraints of the new state
-      # were satisfiable. Since that pattern is so common, Angr implemented a
-      # parameter 'extra_constraints' for the satisfiable function that does the
-      # exact same thing.  Note that we can pass multiple expressions to
-      # extra_constraints.
+      # In the previous challenge, we used the 'extra_constraints' parameter of
+      # the satisfiable function to test a constraint without adding it to the
+      # state. Note that we can pass multiple expressions to extra_constraints.
       if state.satisfiable(extra_constraints=(does_src_hold_password, does_dest_equal_buffer_address)):
         state.add_constraints(does_src_hold_password, does_dest_equal_buffer_address)
         return True

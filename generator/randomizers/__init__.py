@@ -1,10 +1,10 @@
-"""Seeded generators injected into the C templates.
+"""Seeded generators for the C templates.
 
-`levels.py` references these as `randomizers.<name>`. Shared helpers live in
-common.py; each level with bespoke generation gets its own module named
-lvl<NN>_<concept>.py (the NN matches the level folder), re-exported here. Level 00
-has no module of its own -- it uses the shared `secret` helper directly. Adding a
-complex level = add an lvl<NN>_*.py module + one line below.
+`levels.py` uses them as `randomizers.<name>`. The shared helpers are in common.py.
+Each level with its own generation logic gets a module named lvl<NN>_<concept>.py
+(NN matches the level folder), imported here. Levels 00, 13 and 14 have no module
+of their own, they use the shared `secret` helper directly. To add a level, add an
+lvl<NN>_*.py module, import it below and add its name to __all__.
 """
 from .common import secret
 from .lvl01_avoid import avoid

@@ -1,11 +1,12 @@
-# Teaches: injecting symbolic values onto the STACK. You start in the middle of a
-# function (after the input is read) and reconstruct the stack frame yourself, so
-# your symbols land where the local variables live. New tools: blank_state at a
-# chosen address, and writing the stack via esp/ebp + stack_push.
+# This level puts symbolic values onto the stack. You start in the middle of a
+# function, after the input is read, and rebuild the stack frame yourself, so
+# that your symbols land where the local variables live. You'll need
+# blank_state at a chosen address, esp/ebp and stack_push.
 #
-# The stack layout below is cdecl: scanf's arguments are pushed on the stack, and
-# the locals sit at ebp-0xc / ebp-0x10. For the x86-64 version see
-# scaffold04_x64.py — the calling convention and offsets differ.
+# This is the x86 version. The stack layout is cdecl: scanf's arguments are
+# pushed on the stack, and the locals sit at ebp-0xc and ebp-0x10. The x86-64
+# version is in scaffold04_x64.py, because the calling convention and the
+# offsets differ.
 #
 # This challenge will be more challenging than the previous challenges that you
 # have encountered thus far. Since the goal of this CTF is to teach symbolic
@@ -17,7 +18,7 @@
 #   ! ! !
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -38,8 +39,8 @@ def main(argv):
   #   push   eax
   #   lea    eax, [ebp-0xc]
   #   push   eax
-  #   push   0x80489c3
-  #   call   0x8048370 <__isoc99_scanf@plt>
+  #   push   0x804a00b
+  #   call   0x8049060 <__isoc99_scanf@plt>
   #   add    esp, 0x10
   # Now, the question is: do we start on the instruction immediately following
   # scanf (add esp, 0x10), or the instruction following that (not shown)?
@@ -83,8 +84,8 @@ def main(argv):
   initial_state.regs.ebp = initial_state.regs.esp
 
   # On x86 each input is 32 bits (scanf("%u")). Create a bitvector per input.
-  # (angr 10 can actually drive scanf("%u %u") on its own — but the point of this
-  # level is to reconstruct the stack frame and place the symbols yourself.)
+  # (angr 10 can handle scanf("%u %u") by itself, but the point of this level is
+  # to rebuild the stack frame and place the symbols yourself.)
   # You can either copy and paste the line below or use a Python list.
   # (!)
   password0 = claripy.BVS('password0', ???)
@@ -98,11 +99,11 @@ def main(argv):
   #   push   eax
   #   lea    eax, [ebp-0xc]
   #   push   eax
-  #   push   0x80489c3
-  #   call   0x8048370 <__isoc99_scanf@plt>
+  #   push   0x804a00b
+  #   call   0x8049060 <__isoc99_scanf@plt>
   #   add    esp, 0x10
   # As you can see, the call to scanf looks like this:
-  # scanf(  0x80489c3,   ebp - 0xc,   ebp - 0x10  )
+  # scanf(  0x804a00b,   ebp - 0xc,   ebp - 0x10  )
   #      format_string    password0    password1
   #  From this, we can construct our new, more accurate stack diagram:
   #

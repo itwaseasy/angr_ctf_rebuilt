@@ -1,5 +1,6 @@
-# Teaches: searching by a condition (a Python predicate over the state) instead of
-# a fixed address. New tools: explore(find=function, avoid=function),
+# This level searches by a condition instead of a fixed address: a Python
+# function that looks at the state and says whether it's the one you want.
+# You'll need explore(find=function, avoid=function) and
 # state.posix.dumps(stdout).
 #
 # It is very useful to be able to search for a state that reaches a certain
@@ -9,9 +10,10 @@
 # grants you success. Instead, you just know that you want to find a state where
 # the binary prints "Good Job."
 #
-# Here the success check is buried in a large tree of always-true "opaque"
-# branches, so "Good Job." is printed from many different addresses — there's no
-# single one to target.
+# Here the check sits at the end of a tree of "opaque" branches, conditions
+# that always go the same way but don't look like it. The binary has 256
+# places that print "Good Job." and only one of them is reachable, so finding
+# its address by hand is a pain.
 #
 # Angr is powerful in that it allows you to search for a state that meets an
 # arbitrary condition that you specify in Python, using a predicate you define

@@ -1,21 +1,21 @@
-# Teaches: injecting symbolic values into REGISTERS from a blank_state. New tools:
-# blank_state at a chosen address, claripy.BVS, state.regs.<name> = bitvector,
-# solver.eval.
+# This level injects symbolic values into registers, starting from a
+# blank_state. You'll need blank_state at a chosen address, claripy.BVS,
+# state.regs.<name> = bitvector and solver.eval.
 #
 # This program reads three values with scanf("%x %x %x") and checks that, after
-# some math, all three come out zero. You *could* let angr run from the start and
-# drive the scanf (angr 10 handles multi-value scanf fine) — but the skill this
-# level teaches is different: starting execution partway through the program and
-# injecting symbolic values yourself.
+# some math, all three come out zero. You could let angr run from the start and
+# handle the scanf (angr 10 can do multi-value scanf), but this level is about
+# something else: starting execution in the middle of the program and injecting
+# symbolic values yourself.
 #
 # You will tell the engine to begin right after get_user_input() returns (using
-# blank_state, not entry_state), create a symbolic bitvector per input, and place
-# each one directly into the register that holds it. This is the tool you reach
-# for when the real input path is something angr can't or shouldn't execute: a
-# custom reader, an unsupported call, or setup code you'd rather skip.
+# blank_state, not entry_state), create a symbolic bitvector per input, and put
+# each one directly into the register that holds it. It's useful when angr can't
+# run the real input code, or when you'd rather skip it (a custom reader, long
+# setup code).
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -58,10 +58,11 @@ def main(argv):
   # to inject which symbol, disassemble the binary and look at the instructions
   # immediately following the call to scanf.
   #
-  # Note: match the bitvector size to the register you assign it to. A register
-  # like eax is 32 bits; a 64-bit register like r13 needs a 64-bit bitvector (or
-  # assign to its 32-bit sub-register). The scanf format (%x) tells you the input
-  # is 32-bit — how that maps to the register depends on the arch you're solving.
+  # The scanf format (%x) says each input is 32 bits. On x86 that's a whole
+  # register like eax. On x64 the registers are 64 bits and main reads only the
+  # lower half (r13d), so a 32-bit bitvector in r13d and a 64-bit one in r13 both
+  # work. angr doesn't complain about a size mismatch: a smaller bitvector is
+  # silently zero-extended to the register size, and a bigger one is cut.
   # (!)
   initial_state.regs.??? = password0
   ...

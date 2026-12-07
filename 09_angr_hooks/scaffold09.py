@@ -1,11 +1,12 @@
-# Teaches: replacing a function with your own Python using a hook, so angr runs your
-# model instead of the real (explosion-prone) code. New tools: @project.hook(addr,
-# length=n) to intercept the call and skip n bytes, state.regs.<ret> to set the
-# return value, and claripy.If(cond, then, else) to express a branch as a formula z3
-# can solve (you can't use a Python if/else on symbolic values). angr drives the two
-# scanfs itself, so you run from entry_state and read the input from stdin at the end.
-# Arch-independent technique; only the hook address and skip length differ.
-
+# This level replaces a function with your own Python code using a hook, so angr
+# runs your version instead of the real one (which would blow up the number of
+# paths). You hook the call with @project.hook(addr, length=n), which skips n
+# bytes, set the return value through state.regs, and use claripy.If(cond,
+# then, else) for the branch, because a Python if/else doesn't work on symbolic
+# values. angr handles both scanfs itself, so you start from entry_state and
+# read the input from stdin at the end. The x64 and x86 solutions differ only
+# in the hook address and the skip length.
+#
 # This level performs the following computations:
 #
 # 1. Get 16 bytes of user input and encrypt it.
@@ -18,7 +19,7 @@
 # check_equals_ will run too slowly otherwise.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -37,7 +38,7 @@ def main(argv):
   # (!)
   check_equals_called_address = ???
 
-  # The length parameter in angr.Hook specifies how many bytes the execution
+  # The length parameter of project.hook specifies how many bytes the execution
   # engine should skip after completing the hook. This will allow hooks to
   # replace certain instructions (or groups of instructions). Determine the
   # instructions involved in calling check_equals_, and then determine how many
@@ -48,7 +49,7 @@ def main(argv):
   def skip_check_equals_(state):
     # Determine the address where user input is stored. It is passed as a
     # parameter to the check_equals_ function. Then, load the string. Reminder:
-    # int check_equals_(char* to_check, int length) { ...
+    # int check_equals_(char* to_check, size_t length) { ...
     user_input_buffer_address = ??? # :integer, probably hexadecimal
     user_input_buffer_length = ???
 
@@ -66,13 +67,14 @@ def main(argv):
     # it.
     check_against_string = ??? # :string
 
-    # A C int return value lives in eax on both arches: on i386 eax is the return
-    # register; on x86-64 the return register is rax and eax is its low 32 bits,
-    # which is where a 32-bit int is returned. So setting eax is correct either way.
-    # (angr caveat: a real `mov eax, ...` on x86-64 zero-extends into rax, but
-    # assigning state.regs.eax here writes only the low 32 bits and leaves the top
-    # half of rax unchanged. Harmless -- the result is read as a 32-bit int -- but
-    # don't rely on the upper half of rax being cleared.)
+    # A C int is returned in eax on both arches. On i386 eax is the return
+    # register. On x86-64 it's rax, and an int comes back in its low 32 bits,
+    # which is eax. So setting eax is correct either way.
+    # (One thing about angr: a real `mov eax, ...` on x86-64 zero-extends into rax,
+    # but assigning state.regs.eax here writes only the low 32 bits and leaves the
+    # top half of rax as it was. It doesn't matter here, because the code after
+    # the call reads only eax, but don't count on the upper half of rax being
+    # cleared.)
     # We need to set eax to 1 if check_against_string == user_input_string and 0
     # otherwise.
     # However, since we are describing an equation to be used by z3 (not to be

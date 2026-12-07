@@ -1,8 +1,9 @@
-# Teaches: solving by adding your OWN constraint to the solver instead of exploring
-# all the way to "Good Job.". New tools: state.memory.load(addr, n) to grab the bytes
-# you want to pin down, and state.add_constraints(bitvector == value). Arch-independent
-# technique; only the addresses differ between the two binaries.
-
+# In this level you stop before the slow check and add the constraint to the
+# solver yourself, instead of exploring all the way to "Good Job.". You'll need
+# state.memory.load(addr, n) to get the bytes you want to pin down, and
+# state.add_constraints(bitvector == value). The same script solves both
+# binaries, only the addresses differ.
+#
 # The binary asks for a 16 character password to which it applies a complex
 # function and then compares with a reference string with the function
 # check_equals_[reference string]. (Decompile the binary and take a look at it!)
@@ -49,7 +50,7 @@
 # the input will be the correct password.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 

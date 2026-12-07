@@ -1,21 +1,21 @@
-# Teaches: handling heap (malloc'd) buffers by FAKING THE HEAP. Because you start
-# after malloc, the allocated buffers don't exist in your run — so you redirect
-# each global POINTER at a scratch address you choose, then store your symbol at
-# that address. Two writes per input: overwrite the pointer, then write the symbol
-# where it now points. New wrinkle over level 05: the extra indirection, and that
-# pointer stores are pointer-sized and need endness=project.arch.memory_endness.
+# This level fakes the heap. You start after malloc, so the allocated buffers
+# don't exist in your run. Instead, you point each global pointer at a scratch
+# address you pick and store your symbol there. That's two writes per input:
+# overwrite the pointer, then write the symbol where it now points. Compared to
+# level 05, there's one more step through the pointer, and the pointer you write
+# is 4 or 8 bytes and needs endness=project.arch.memory_endness.
 #
 # The program malloc()s two 9-byte buffers, reads two 8-char strings into them with
 # scanf("%8s %8s"), transforms each character, and compares to two fixed targets.
-# As in level 05 you *could* run from the entry point and let angr drive both the
-# scanf and the allocator — but the skill here is supplying the heap data yourself
-# when the real allocation never happened in your run.
+# As in level 05 you could run from the entry point and let angr handle both the
+# scanf and the allocator, but this level is about supplying the heap data
+# yourself when the real allocation never happened in your run.
 #
-# Like level 05 this is arch-independent at the technique level; only the pointer
-# WIDTH and the global addresses differ between the x86 and x86-64 binaries.
+# Like in level 05, the same approach works on both arches. Only the pointer
+# width and the global addresses differ between the x86 and x86-64 binaries.
 
 import angr
-# angr 10 has no separate claripy package; it's vendored. Import it from angr.
+# angr 10 has no separate claripy package, it's vendored. Import it from angr.
 from angr import claripy
 import sys
 
@@ -45,9 +45,9 @@ def main(argv):
   # Note: by default, Angr stores integers in memory as big-endian. To
   # specify to use the endianness of your architecture, use the parameter
   # endness=project.arch.memory_endness. On x86, this is little-endian.
-  # The fake address you write here is a POINTER, so size it to the arch's pointer
-  # width (4 bytes on x86, 8 on x86-64 -- project.arch.bytes), not 8 like the
-  # 8-char passwords above.
+  # The value you write here is a pointer. A plain Python int is stored with the
+  # arch's pointer width automatically (4 bytes on x86, 8 on x86-64). If you
+  # build a claripy.BVV yourself, give it project.arch.bits bits.
   # (!)
   fake_heap_address0 = ???
   pointer_to_malloc_memory_address0 = ???

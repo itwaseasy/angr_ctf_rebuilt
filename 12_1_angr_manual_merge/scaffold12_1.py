@@ -1,22 +1,23 @@
-# Teaches: taming path explosion by merging states yourself, when Veritesting can't.
-# New tool: SimulationManager.merge(), driven once per step via the step_func hook of
-# .explore(). Everything else is the level-02 pattern -- explore by a stdout
-# predicate, read the solved stdin. Arch-independent; the same script solves both.
+# In this level you merge the states yourself, where Veritesting can't do it for
+# you. You'll need SimulationManager.merge(), called once per step from the
+# step_func of .explore(). The rest looks like level 02: explore by what's
+# printed to stdout and read the solved stdin. The same script solves both
+# binaries.
 #
-# This is level 12's check with the full 32-iteration loop. Each iteration forks on
-# an if, so naive exploration heads for 2**32 paths. Veritesting (level 12) would
-# normally collapse branches, but in angr 10 it doesn't merge a loop body at all --
-# it forks every path regardless, and raising its loop-unroll limit doesn't help
-# (see NOTES.md). Instead, merge the states yourself: after every step,
-# fold all the active states that sit at the same place back into one, combining
-# their divergent data with if-then-else expressions. The loop is simple -- it
-# doesn't branch into many genuinely different cases -- so the states line up and
-# merge cleanly each iteration, the active stash stays tiny, and this runs much
-# faster here than veritesting would.
+# This is level 12's check with the full 32-iteration loop. Each iteration forks
+# on an if, so a plain run heads for 2**32 paths. Veritesting (level 12) would
+# normally merge the branches, but in angr 10 it doesn't seem to merge a loop
+# body. It forks every path anyway, and raising its loop-unroll limit doesn't
+# help (see NOTES.md). So you merge the states yourself: after every step, the
+# active states at the same place become one, and the values where they differ
+# become if-then-else expressions. The loop is simple (it doesn't branch into
+# many different cases), so the states line up and merge back into one on every
+# iteration. There are never more than 2 active states, and it solves in a
+# couple of seconds, while Veritesting runs out of memory.
 #
-# Mechanism: pass a step_func to .explore(). It runs after each step and gets the
-# SimulationManager; call .merge() on it (fuses states sharing a merge point -- same
-# address + callstack) and hand it back.
+# To do that, pass a step_func to .explore(). It runs after each step and gets the
+# SimulationManager. Call .merge() on it (it combines the states with the same
+# merge key: address, callstack and open file descriptors) and return it.
 
 import angr
 import sys
@@ -40,8 +41,8 @@ def main(argv):
     stdout_output = state.posix.dumps(sys.stdout.fileno())
     return ???
 
-  # The one new idea in this level: fuse the active states after every step. explore
-  # calls this with the manager; merge() does the fusing, then return the manager.
+  # Merge the active states after every step. explore calls this with the
+  # simulation manager, merge() does the merging, and then you return the manager.
   def step_and_merge(simulation_manager):
     simulation_manager.merge(stash='active')
     return simulation_manager

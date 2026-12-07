@@ -9,12 +9,13 @@ void print_msg() {
   printf("%s", msg);
 }
 
-// Pinned via --section-start=.secret to an address whose bytes are all uppercase
-// ASCII, so the overflow below -- constrained to typeable characters -- can spell
-// this function's address as the overwritten return address. aligned(1) stops gcc
-// over-aligning the function (it would round its start up to 16 bytes), so it sits
-// at offset 0 of .secret and its address IS the pinned section start. The section
-// is emitted executable (AX), so a jump here really runs. main never calls it.
+// Pinned with --section-start=.secret to an address made of uppercase ASCII bytes,
+// so the overflow below (limited to characters you can type) can spell the address
+// of this function as the overwritten return address. aligned(1) stops gcc from
+// aligning the function (at -O2 it would round its start up to 16 bytes, the -O0
+// build here doesn't), so it sits at offset 0 of .secret, and its address is the
+// pinned section start. The section is executable (AX), so a jump here really runs
+// code. main never calls it.
 void print_good() __attribute__((section(".secret"), aligned(1)));
 void print_good() {
   printf("Good Job.\n");

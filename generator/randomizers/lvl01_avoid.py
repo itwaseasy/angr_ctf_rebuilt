@@ -6,13 +6,14 @@ _TREE_BITS = 13
 
 
 def _compare_tree(left, right, random_list, bit):
-    """Render nested C comparing arrays `left` and `right` one bit at a time.
+    """Renders nested C that compares the arrays `left` and `right` one bit at a time.
 
-    Shape follows the original angr_ctf generator. At each bit a mismatch routes
-    the path through avoid_me(); either way both branches recurse into the same
-    lower-bit comparison. random_list[0] only picks how the node is phrased — `==`
-    with the poison in the else branch, or `!=` with it in the then branch — so the
-    failing side can't be spotted by pattern. The tail is consumed via [1:].
+    It's built the way the original angr_ctf generator did it. At each bit, a
+    mismatch sends the path through avoid_me(), and both branches then go on to the
+    same comparison of the next lower bit. random_list[0] only picks how the node is
+    written (`==` with avoid_me() in the else branch, or `!=` with it in the then
+    branch), so you can't spot the failing side by how it looks. The rest of the
+    list goes to the next bit ([1:]).
     """
     if bit < 0:
         return f"maybe_good({left}, {right});"
@@ -28,9 +29,8 @@ def _compare_tree(left, right, random_list, bit):
 
 
 def avoid(rng):
-    """A secret (common.secret) plus `check_string`: the bit-compare tree C emitted
-    by _compare_tree, comparing the transformed input (buffer) against the secret
-    (password).
+    """A secret (common.secret) plus `check_string`, the C from _compare_tree that
+    compares the transformed input (buffer) with the secret (password) bit by bit.
     """
     data = secret(rng)
     random_list = [rng.choice((True, False)) for _ in range(_TREE_BITS)]

@@ -1,15 +1,17 @@
-# Teaches: solving a STATICALLY-LINKED binary -- with no imports, angr can't auto-swap
-# libc for SimProcedures, so you hook them yourself. New tool: project.hook(addr,
-# angr.SIM_PROCEDURES['libc'][name]()). Arch-independent; addresses differ per arch.
+# This level is a statically linked binary. It has no imports, so angr can't
+# replace the libc functions with SimProcedures by itself, and you have to hook
+# them yourself. You'll need project.hook(addr,
+# angr.SIM_PROCEDURES['libc'][name]()). The same approach works on both arches,
+# only the addresses differ.
 #
 # This challenge is the exact same as the first challenge, except that it was
 # compiled as a static binary. Normally, angr automatically replaces standard
 # library functions with SimProcedures that work much more quickly.
 #
-# To solve the challenge, manually hook any standard library c functions that are
-# used. (Upstream said to start at the beginning of main and not use entry_state; in
-# angr 10 entry_state is fine as long as you also hook __libc_start_main -- see the
-# note below -- which is what this scaffold, and upstream's own solution, do.)
+# To solve the challenge, manually hook any standard library C functions that are
+# used. (Upstream said to start at the beginning of main and not use entry_state. In
+# angr 10 entry_state is fine as long as you also hook __libc_start_main, see the
+# note below. That's what this scaffold and upstream's own solution do.)
 #
 # Here are a few SimProcedures angr has already written for you. They implement
 # standard library functions. You will not need all of them:
@@ -37,6 +39,8 @@
 # time with angr, so you should replace it with a SimProcedure.
 # angr.SIM_PROCEDURES['glibc']['__libc_start_main']
 # Note 'glibc' instead of 'libc'.
+# (With angr 10, a run without this hook didn't finish in 10 minutes. With it, it
+# takes a few seconds.)
 
 import angr
 import sys

@@ -1,7 +1,7 @@
-# Teaches: the basic symbolic-execution loop — find an input that drives the
-# program to a target instruction, then read back the input that reached it.
-# New tools: angr.Project, entry_state, factory.simgr, explore(find=address),
-# and posix.dumps to recover the solved stdin.
+# The first level is the basic symbolic-execution loop: find an input that gets
+# the program to a target instruction, then read back the input that got there.
+# You'll need angr.Project, entry_state, factory.simgr, explore(find=address) and
+# posix.dumps to get the solved stdin back.
 #
 # Before you begin, here are a few notes about these capture-the-flag
 # challenges.
@@ -42,8 +42,10 @@ def main(argv):
 
   # Tell Angr where to start executing (should it start from the main()
   # function or somewhere else?) For now, use the entry_state function, which
-  # begins at the binary's entry point (_start) and runs the C runtime startup
-  # before reaching main() on its own.
+  # starts at the binary's entry point (_start). angr replaces
+  # __libc_start_main with its own SimProcedure, which then calls main().
+  # The two options tell angr to fill memory and registers it knows nothing
+  # about with fresh symbolic values, without printing a warning each time.
   initial_state = project.factory.entry_state(
     add_options = { angr.options.SYMBOL_FILL_UNCONSTRAINED_MEMORY,
                     angr.options.SYMBOL_FILL_UNCONSTRAINED_REGISTERS}
@@ -70,8 +72,9 @@ def main(argv):
     # target address.
     solution_state = simulation.found[0]
 
-    # Ask the solver for the stdin bytes consistent with solution_state's
-    # constraints — the input that drives execution here. This is our solution.
+    # Ask the solver for the stdin bytes that satisfy solution_state's
+    # constraints, in other words the input that gets the program here. This is
+    # our solution.
     print(solution_state.posix.dumps(sys.stdin.fileno()).decode())
   else:
     # If Angr could not find a path that reaches print_good_address, throw an

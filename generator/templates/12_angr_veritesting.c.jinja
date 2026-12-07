@@ -28,8 +28,9 @@ int main(int argc, char* argv[]) {
   printf("Enter the password: ");
   scanf("%16s", buffer);
 
-  // The check is unrolled into 16 independent if branches (not a loop): each adds a
-  // two-way symbolic branch, so without merging the state count doubles 16 times.
+  // The check is unrolled into 16 independent ifs instead of a loop. Each one is a
+  // two-way symbolic branch, so without merging, the number of states doubles 16
+  // times.
   int counter0 = 0;
 {% for i in range(16) %}  if (buffer[{{ i }}] == complex_function('{{ letter0 }}', {{ i }} + {{ integer }})) counter0++;
 {% endfor %}

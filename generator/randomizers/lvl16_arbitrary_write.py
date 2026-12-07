@@ -1,15 +1,16 @@
 """Level 16 (16_angr_arbitrary_write) generator.
 
-Produces three things from the seed:
+Returns three things, all from the seed:
 - expanded_switch_statement: a C `switch (key)` over two random case values, one
-  of which runs the `hit` strncpy (into the overflow-controlled destination) and
+  of which runs the `hit` strncpy (into the destination the overflow controls) and
   the rest the `miss` strncpy (into a fixed throwaway buffer).
 - secret: the 8-char uppercase reference the program checks password_buffer against.
 - an `-Wl,--section-start=.secret=<addr>` flag, under the reserved `_ldflags` key
-  (not a template variable; generate.py appends it to the level's ldflags).
+  (not a template variable, generate.py appends it to the level's ldflags).
 
-The section address is built from four uppercase-letter bytes, so every byte of it
-is typeable ASCII -- the overflow must spell this address as the strncpy destination.
+The section address is built from four uppercase-letter bytes, so every byte of
+it is an ASCII letter you can type. The overflow must spell this address as the
+strncpy destination.
 """
 from .common import expanded_switch, printable_section_address, random_string
 
